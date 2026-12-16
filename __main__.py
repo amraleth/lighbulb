@@ -1,5 +1,6 @@
 from lex import Lexer, Token
 from parser import Parser, pretty_print
+from emitter import emit
 
 debug = True
 
@@ -24,6 +25,9 @@ def main():
     print(f"Parsing complete")
     if debug:
         pretty_print(node)
+
+    print(emit(node))
+    print(f"Emitting complete")
 
 
 if __name__ == "__main__":
