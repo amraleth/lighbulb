@@ -1,0 +1,10 @@
+# example file
+
+enum Identifier {
+     0x00: "CMIS2";
+     0x01: "CMIS1";
+}
+
+section identifier "Identifier" @ cmis lower 0x00 {
+	# section body
+}
