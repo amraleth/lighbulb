@@ -16,6 +16,7 @@ class TokenKind(Enum):
     DOT = auto()       # .
     COLON = auto()     # :
     SEMICOLON = auto() # ;
+    UNDERLINE = auto() # _
 
     LITERAL = auto()   # string literal
     IDENT = auto()     # identifier
@@ -109,7 +110,7 @@ class Lexer():
         num = initial
 
         tok = self._peek()
-        while tok is not None and not tok.isspace() and tok in "0123456789._ABCDEFabcdefxX":
+        while tok is not None and not tok.isspace() and tok in "0123456789_ABCDEFabcdefxX":
             num += tok
             self._advance()
             tok = self._peek()
@@ -183,6 +184,8 @@ class Lexer():
                 return self._lex_comment()
             case "@":
                 return self._ctok(TokenKind.AT, tok)
+            case "_":
+                return self._ctok(TokenKind.UNDERLINE, tok)
 
             case "\"":
                 return self._lex_literal()

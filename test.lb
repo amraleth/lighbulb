@@ -3,6 +3,8 @@
 enum Identifier {
      0x00: "CMIS2";
      0x01: "CMIS1";
+     0x02..0x10: "CMIS3";
+     _: "CMIS4";
 }
 
 section identifier "Identifier" @ cmis lower 0x00 {

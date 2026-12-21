@@ -24,7 +24,24 @@ class SectionNode(AstNode):
 
 @dataclass(frozen = True)
 class EnumEntry:
+    pass
+
+
+@dataclass(frozen = True)
+class SimpleEnumEntry(EnumEntry):
     key: Token
+    val: Token
+
+
+@dataclass(frozen = True)
+class RangeEnumEntry(EnumEntry):
+    from_key: Token
+    to_key: Token
+    val: Token
+
+
+@dataclass(frozen = True)
+class DefaultEnumEntry(EnumEntry):
     val: Token
 
 
@@ -54,6 +71,11 @@ class Parser:
         if not self._has_next():
             return None
         return self.tokens[self.cursor + 1]
+
+
+    def _peek_nth(self, n: int) -> Token | None:
+        idx = self.cursor + n
+        return self.tokens[idx] if idx < len(self.tokens) else None
 
 
     def _advance(self) -> Token | None:
@@ -128,15 +150,52 @@ class Parser:
 
         return SectionNode(ident, name, stype, page_type, page)
 
-    def _parse_enum_entry(self) -> EnumEntry | None:
+    def _parse_simple_enum_entry(self) -> SimpleEnumEntry | None:
         key = self._expect(TokenKind.NUMBER)
         self._expect(TokenKind.COLON)
         val = self._expect(TokenKind.LITERAL)
         self._expect(TokenKind.SEMICOLON)
 
-        return EnumEntry(key, val)
-            
-    
+        return SimpleEnumEntry(key, val)
+
+
+    def _parse_range_enum_entry(self) -> RangeEnumEntry | None:
+        from_key = self._expect(TokenKind.NUMBER)
+        self._expect(TokenKind.DOT)
+        self._expect(TokenKind.DOT)
+        to_key = self._expect(TokenKind.NUMBER)
+        self._expect(TokenKind.COLON)
+        val = self._expect(TokenKind.LITERAL)
+        self._expect(TokenKind.SEMICOLON)
+
+        return RangeEnumEntry(from_key, to_key, val)
+
+
+    def _parse_default_enum_entry(self) -> DefaultEnumEntry | None:
+        self._expect(TokenKind.UNDERLINE)
+        self._expect(TokenKind.COLON)
+        val = self._expect(TokenKind.LITERAL)
+        self._expect(TokenKind.SEMICOLON)
+
+        return DefaultEnumEntry(val)
+
+
+    def _parse_enum_entry(self) -> EnumEntry:
+        tok = self._peek()
+        match tok:
+            case Token(kind = TokenKind.UNDERLINE):
+                return self._parse_default_enum_entry()
+            case Token(kind = TokenKind.NUMBER):
+                after = self._peek_nth(2)
+                if after is not None and after.kind == TokenKind.DOT:
+                    return self._parse_range_enum_entry()
+                return self._parse_simple_enum_entry()
+            case None:
+                self._error(None, "expected enum entry, got end of file")
+            case _:
+                self._error(tok, f"expected number or '_', got {self._describe(tok)}")
+
+
     def _parse_enum(self) -> EnumNode:
         self._expect(TokenKind.IDENT, "enum")
         ident = self._expect(TokenKind.IDENT)
@@ -144,12 +203,11 @@ class Parser:
 
         entries: list[EnumEntry] = []
         self._skip_comments()
-        while (tok := self._peek()) is not None and tok.kind == TokenKind.NUMBER:
+        while (tok := self._peek()) is not None and tok.kind != TokenKind.CBRACE:
             entries.append(self._parse_enum_entry())
             self._skip_comments()
-        
-        self._expect(TokenKind.CBRACE)
 
+        self._expect(TokenKind.CBRACE)
         return EnumNode(ident, entries)
 
     def parse(self) -> AstNode:
