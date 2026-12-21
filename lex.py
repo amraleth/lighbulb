@@ -39,12 +39,14 @@ class Token():
     kind: TokenKind
     val: str
     pos: int
+    end: int
 
 
 @dataclass
 class Lexer():
     text: str
     cursor: int = -1
+    _start: int = 0
 
 
     def _peek(self) -> str | None:
@@ -72,7 +74,7 @@ class Lexer():
 
 
     def _ctok(self, tok: TokenKind, value: str) -> Token:
-        return Token(tok, value, self.cursor)
+        return Token(tok, value, self.cursor, self.cursor + 1)
 
 
     def _lex_literal(self) -> Token:
@@ -134,6 +136,7 @@ class Lexer():
             return None
 
         self._skip_whitespace()
+        self._start = self.cursor + 1
 
         tok = self._advance()
         if not tok:

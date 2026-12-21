@@ -13,7 +13,7 @@ def _token_to_json(token: Token) -> Any:
                 return parse(token.val)
             except ValueError:
                 pass
-        raise ValueError(f"Invalid number literal {token.val!r} at position {token.pos}") # proper error
+        raise ValueError(f"Invalid number literal {token.val!r} at position {token.pos}") # proper error handling handling
     return token.val
 
 
