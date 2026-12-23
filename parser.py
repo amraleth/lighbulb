@@ -8,9 +8,25 @@ class AstNode:
     pass
 
 
+_PARSER_VER: int = 1
+
+
 @dataclass
 class Unit(AstNode):
+    parser_version: int
     nodes: list[AstNode]
+
+
+
+@dataclass(frozen = True)
+class FieldNode(AstNode):
+    idx: Token
+    bitrange_from: Token | None
+    bitrage_to: Token | None
+    ident: Token
+    name: Token
+    ftype: Token
+    access: Token
 
 
 @dataclass(frozen = True)
@@ -20,6 +36,7 @@ class SectionNode(AstNode):
     stype: Token
     page_type: Token
     page: Token
+    fields: list[FieldNode]
 
 
 @dataclass(frozen = True)
@@ -135,6 +152,40 @@ class Parser:
         self._advance()
         return tok
 
+
+    def _parse_section_field(self) -> FieldNode:
+        idx = self._expect(TokenKind.NUMBER)
+
+        bitrange_from: int | None = None
+        bitrange_to: int | None = None
+        if self._peek().kind == TokenKind.OBRACKET:
+            self._expect(TokenKind.OBRACKET)
+            bitrange_from = self._expect(TokenKind.NUMBER)
+
+            if self._peek().kind != TokenKind.CBRACKET:
+                self._expect(TokenKind.COLON)
+                bitrange_to = self._expect(TokenKind.NUMBER)
+                self._expect(TokenKind.CBRACKET)
+            else:
+                self._expect(TokenKind.CBRACKET)
+
+        ident = self._expect(TokenKind.IDENT)
+        name = self._expect(TokenKind.LITERAL)
+        self._expect(TokenKind.COLON)
+        ftype = self._expect(TokenKind.IDENT)
+        access = self._expect(TokenKind.IDENT)
+        self._expect(TokenKind.SEMICOLON)
+
+        return FieldNode(idx, bitrange_from, bitrange_to, ident, name, ftype, access)
+        
+
+    def _parse_section_body(self) -> list[SectionNode]:
+        fields = []
+        while (tok := self._peek()) is not None and tok.kind == TokenKind.NUMBER:
+            fields.append(self._parse_section_field())
+
+        return fields
+            
     
     def _parse_section(self) -> SectionNode:
         self._expect(TokenKind.IDENT, "section")
@@ -145,10 +196,12 @@ class Parser:
         page_type = self._expect(TokenKind.IDENT)
         page = self._expect(TokenKind.NUMBER)
         self._expect(TokenKind.OBRACE)
-        # parse body
+
+        fields = self._parse_section_body()
+        
         self._expect(TokenKind.CBRACE)
 
-        return SectionNode(ident, name, stype, page_type, page)
+        return SectionNode(ident, name, stype, page_type, page, fields)
 
     def _parse_simple_enum_entry(self) -> SimpleEnumEntry | None:
         key = self._expect(TokenKind.NUMBER)
@@ -210,8 +263,9 @@ class Parser:
         self._expect(TokenKind.CBRACE)
         return EnumNode(ident, entries)
 
+
     def parse(self) -> AstNode:
-        root = Unit([])
+        root = Unit(_PARSER_VER, [])
         self._skip_comments()
 
         while (tok := self._peek()) is not None:
@@ -252,5 +306,6 @@ def pretty_format(node: object, indent: int = 0, step: int = 2) -> str:
     return repr(node)
 
 
-def pretty_print(node: AstNode, step: int = 2) -> None:
-    print(pretty_format(node, step = step))
+def pretty_print(node: AstNode, enabled: bool, step: int = 2) -> None:
+    if enabled:
+        print(pretty_format(node, step = step))

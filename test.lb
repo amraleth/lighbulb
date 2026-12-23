@@ -7,6 +7,12 @@ enum Identifier {
      _: "CMIS4";
 }
 
-section identifier "Identifier" @ cmis lower 0x00 {
-	# section body
+section management "Management Characteristics" @ cmis lower 0x00 {
+    0x00        identifier          "Identifier"                : Identifier ro;
+    0x01[7:4]   rev_major           "CMIS major revision"       : uint ro;
+    0x01[3:0]   rev_minor           "CMIS minor revision"       : uint ro;
+    0x02[7]     memory_model        "Memory model"              : MemoryModel ro;
+    0x02[6]     stepped_only        "Stepped config only"       : bool ro;
+    0x03[3:1]   module_state        "Module state"              : ModuleState ro;
+    0x03[0]     intl_deasserted     "Interrupt deasserted"      : bool ro;
 }
